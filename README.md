@@ -20,13 +20,13 @@ Key features of the problem:
 The following examples showcase the agent's performance under various conditions:
 
 1. **Initial Behavior** (Episode 0): The agent begins with no prior knowledge.
-   ![Episode 0](imgs/episode0_simulationa.gif)
+   ![Episode 0](images\episode0_simulationa.gif)
 
 2. **Slippage Challenges** (Episode 8000): The agent learns to navigate the track despite slippage.
-   ![Slippage Example](imgs/episode8000_simulationa.gif)
+   ![Slippage Example](images\episode8000_simulationa.gif)
 
 3. **Custom Tracks**: Multiple racetracks can be designed and tested.
-   ![Track B](imgs/episode8000_simulationb.gif)
+   ![Track B](images\episode8000_simulationb.gif)
 
 ---
 
