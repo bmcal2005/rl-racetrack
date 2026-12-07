@@ -1,111 +1,80 @@
-# Monte Carlo Agent Racetrack Simulation
+# Monte Carlo Racetrack
 
-This project implements a Monte Carlo agent to simulate a racing car navigating through a racetrack under challenging conditions like slippage. The goal is to optimize the agent's performance using reinforcement learning techniques.
+A reinforcement-learning agent that learns to drive a race car around a grid track using on-policy, first-visit Monte Carlo control. This is the racetrack problem from Sutton & Barto, *Reinforcement Learning: An Introduction*, Exercise 5.12.
 
----
-
-## Problem Overview
-
-Racing through a track with limited control and slippage presents a unique reinforcement learning challenge. The car must navigate the racetrack efficiently while accounting for random slippage and acceleration constraints, learning through trial and error over thousands of simulated episodes.
-
-Key features of the problem:
-- **Acceleration Control**: The agent adjusts the car's x and y velocities at each step using discrete accelerations (-1, 0, 1).
-- **Slippage**: The car occasionally slips, introducing randomness and difficulty to the task.
-- **Custom Tracks**: The environment supports multiple racetrack configurations, allowing flexible experimentation.
+| Episode 0: no idea what it's doing | Episode 8000: it's learned the turn |
+|:---:|:---:|
+| ![Episode 0](images/episode0_simulationa.gif) | ![Episode 8000](images/episode8000_simulationa.gif) |
 
 ---
 
-## Example Behavior
+## The problem
 
-The following examples showcase the agent's performance under various conditions:
+![The two tracks](images/tracks.png)
 
-1. **Initial Behavior** (Episode 0): The agent begins with no prior knowledge.
-   ![Episode 0](images\episode0_simulationa.gif)
+- The car starts at a random cell on the **start line** (red) with zero velocity. It has to reach the **finish line** (blue).
+- At each step the agent nudges its x and y velocity by **-1, 0 or +1**, so there are 9 actions. Speed is capped at 5 in each direction.
+- Every step costs **-1**, and reaching the finish pays **+100**, so faster laps score higher.
+- Driving off the track sends the car back to a random start, with velocity reset to zero.
+- **Slippage:** 10% of the time the car's velocity change is ignored, whatever the agent chose. The agent has to learn a policy that still works when its controls sometimes fail.
 
-2. **Slippage Challenges** (Episode 8000): The agent learns to navigate the track despite slippage.
-   ![Slippage Example](images\episode8000_simulationa.gif)
+## How it learns
 
-3. **Custom Tracks**: Multiple racetracks can be designed and tested.
-   ![Track B](images\episode8000_simulationb.gif)
+1. **Generate an episode:** drive with an epsilon-greedy policy until the car finishes (or hits a 500-step cap).
+2. **Compute returns:** walk the episode backwards, G = gamma * G + reward.
+3. **Update values:** first-visit Monte Carlo. Q(s, a) is the average return seen after taking a in s.
+4. **Improve the policy:** act greedily with respect to Q. Epsilon decays each episode, so the agent explores less over time.
+
+## Results
+
+**Learning over 10,000 episodes on Track B with slippage:**
+
+| Episode 0 | Episode 3000 | Episode 6000 | Episode 9000 |
+|:---:|:---:|:---:|:---:|
+| ![](images/episode0_slippage_simulationb.gif) | ![](images/episode3000_slippage_simulationb.gif) | ![](images/episode6000_slippage_simulationb.gif) | ![](images/episode9000_slippage_simulationb.gif) |
+
+**Training curves, Track B with slippage:**
+
+![Training curves with slippage](images/training_curve_trackb_slippage.png)
+
+**Training curves, Track B without slippage:**
+
+![Training curves without slippage](images/training_curve_trackb_no_slippage.png)
+
+The left plots show the 100-episode rolling average reward. The right plots show the share of all episodes so far that reached the finish.
 
 ---
 
-## Requirements
+## Run it
 
-To run this project, you will need Python 3.11 or higher and the following dependencies:
-
-### Required Libraries
-
-- `numpy`
-- `matplotlib`
-- `pandas`
-- `imageio`
-
-Install these dependencies using `pip`:
+Requires Python 3.11+.
 
 ```bash
-pip install numpy matplotlib pandas imageio
+pip install -r requirements.txt
+jupyter notebook racetrack.ipynb
 ```
 
----
-
-## Usage Instructions
-
-### 1. Running the Simulation
-
-1. Open the project in a Jupyter Notebook environment.
-2. Adjust the racetrack configuration by updating the `racetrack` object:
-   ```python
-   racetrack = Racetrack(track_b_coords)
-   ```
-   Define new racetracks by specifying custom coordinates.
-3. Train the Monte Carlo agent using:
-   ```python
-   train_monte_carlo(agent, driver, num_episodes=5000)
-   ```
-   For faster training, disable GIF generation by setting `plot_episode=False`:
-   ```python
-   agent.run_episode(driver, plot_episode=False)
-   ```
-
-### 2. Generating GIFs
-
-To visualize the agent's progress, generate GIFs by running a single episode with plotting enabled:
+In the notebook:
 
 ```python
-agent.run_episode(driver, plot_episode=True, gif_filename="simulation.gif")
+racetrack = Racetrack(track_b_coords)   # or track_a_coords, or your own 0/1 grid
+driver = Driver(racetrack)
+agent = MonteCarloAgent(racetrack, epsilon=0.1, gamma=0.9)
+
+train_monte_carlo(agent, driver, num_episodes=10000, epsilon_decay=0.9999)
 ```
 
-This will save a GIF of the episode to the specified file.
+Every 1000th episode is saved as a GIF in `images/`. To save one yourself:
 
-### 3. Visualizing Training Results
+```python
+agent.run_episode(driver, plot_episode=True, gif_filename="images/my_run.gif")
+```
 
-Use the `plot_training_results` function to analyze performance metrics, such as rolling average rewards and success rates across episodes.
+**Custom tracks:** any 2D array of 0s (wall) and 1s (track) works. Start cells are the 1s in the bottom row; finish cells are the 1s in the rightmost column.
 
----
+**Speed:** making GIFs is the slow part. Plain episodes (`plot_episode=False`) train much faster.
 
-## Example Workflow
+## Credits
 
-1. **Training the Agent**:
-   ```python
-   train_monte_carlo(agent, driver, num_episodes=5000)
-   ```
-
-2. **Evaluating Performance**:
-   ```python
-   evaluate_agent(agent, driver, num_episodes=100)
-   ```
-
-3. **Generating a GIF**:
-   ```python
-   agent.run_episode(driver, plot_episode=True, gif_filename="simulation.gif")
-   ```
-
----
-
-## Notes
-
-- **Improving Speed**: Disable GIF generation during training to speed up the process (`plot_episode=False`).
-- **File Management**: Specify unique `gif_filename` values to prevent overwriting previous GIFs.
-- **Folder Permissions**: Ensure the output folder for GIFs and intermediate images is writable.
-- **Automatic Cleanup**: Intermediate images used in GIF generation are automatically removed.
+- Problem: Sutton & Barto, *Reinforcement Learning: An Introduction* (2nd ed.), Exercise 5.12.
+- Track layouts: [laxatives/rl](https://github.com/laxatives/rl/blob/master/racetrack_monte_carlo.ipynb).
